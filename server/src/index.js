@@ -1,0 +1,21 @@
+import 'dotenv/config';
+import http from 'node:http';
+import { app } from './app.js';
+import { initDb } from './db.js';
+import { seedAdmin } from './auth.js';
+import { restore, bowl } from './match.js';
+import { attachHub } from './hub.js';
+import { startSettlement } from './predictions.js';
+import { startCommentary } from './commentary.js';
+
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
+await initDb();
+await seedAdmin();
+await restore();
+startSettlement();
+startCommentary();
+const server = http.createServer(app);
+attachHub(server);
+const port = process.env.PORT || 3000;
+server.listen(port, () => console.log(`listening on ${port}`));
+setInterval(() => bowl().catch(console.error), Number(process.env.BALL_MS) || 2500);
